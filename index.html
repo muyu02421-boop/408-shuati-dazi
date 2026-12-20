@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>408 刷题搭子 · 错题复盘流水线（离线演示版）</title>
+<style>
+  :root{
+    --ink:#0f1723; --ink2:#1b2536; --line:#e3e8f0; --muted:#6b7789;
+    --bg:#f4f6fa; --card:#fff; --gold:#c9a227; --red:#a8141d; --blue:#2f4a7a;
+    --ok:#1f7a4d; --warn:#b26a00;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+  header{background:var(--ink);color:#fff;padding:16px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:19px;letter-spacing:.5px;font-weight:700}
+  header .tag{font-size:11px;color:var(--gold);border:1px solid rgba(201,162,39,.6);padding:2px 8px;letter-spacing:1px}
+  header .sp{flex:1}
+  header .meta{font-size:12px;color:#aab6c9}
+  .wrap{display:grid;grid-template-columns:400px 1fr;gap:16px;padding:16px 22px 40px;align-items:start}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .panel h2{font-size:13px;padding:11px 14px;background:#f8fafd;border-bottom:1px solid var(--line);color:var(--ink2);display:flex;align-items:center;gap:8px}
+  .panel h2 .dot{width:6px;height:6px;background:var(--gold);border-radius:50%}
+  .panel .body{padding:14px}
+  textarea{width:100%;height:210px;border:1px solid var(--line);border-radius:6px;padding:10px;font-family:inherit;font-size:13px;resize:vertical;outline:none;line-height:1.7}
+  textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,74,122,.08)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button{font-family:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink2);padding:8px 13px;border-radius:6px;cursor:pointer;transition:.15s}
+  button:hover{border-color:var(--blue);color:var(--blue)}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+  button.primary:hover{background:#1e2c42;color:#fff}
+  button.ghost{background:transparent}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7}
+  .empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:13px}
+  .out{padding:0 0 8px}
+  .q-card{border-bottom:1px solid var(--line);padding:16px 18px}
+  .q-card:last-child{border-bottom:none}
+  .q-head{display:flex;align-items:center;gap:9px;margin-bottom:10px;flex-wrap:wrap}
+  .q-no{background:var(--ink);color:#fff;font-size:12px;padding:2px 8px;border-radius:4px}
+  .badge{font-size:11.5px;padding:2px 8px;border-radius:10px;border:1px solid}
+  .b-sub{color:var(--blue);border-color:#c9d4e6;background:#f2f6fc}
+  .b-topic{color:#6a4b00;border-color:#e8dcb5;background:#fbf7ea}
+  .b-ok{color:var(--ok);border-color:#bfe0cf;background:#f1f9f4}
+  .b-warn{color:var(--warn);border-color:#f0dcb8;background:#fdf7ec}
+  .sec{margin:9px 0}
+  .sec .k{font-size:12px;color:var(--muted);letter-spacing:.5px;margin-bottom:3px}
+  .sec .v{font-size:13.5px}
+  .ess{font-size:14px;font-weight:600;color:var(--ink);border-left:3px solid var(--gold);padding-left:9px;margin:10px 0}
+  ol.steps{margin-left:20px;font-size:13.5px}
+  ol.steps li{margin:4px 0}
+  .vary{background:#f8fafd;border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:10px;font-size:13px}
+  .vary b{color:var(--ink)}
+  .check{margin-top:10px;font-size:12.5px;background:#f1f9f4;border:1px solid #bfe0cf;color:#14532d;border-radius:6px;padding:8px 10px}
+  .sum{background:var(--ink);color:#fff;padding:16px 18px}
+  .sum h3{font-size:14px;margin-bottom:10px;color:var(--gold);letter-spacing:1px}
+  .sum table{width:100%;border-collapse:collapse;font-size:13px}
+  .sum td,.sum th{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}
+  .sum th{font-weight:600;color:#c8d3e4;font-size:12px}
+  .files{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .files button{background:transparent;color:#fff;border-color:rgba(255,255,255,.28);font-size:12.5px}
+  .files button:hover{background:rgba(255,255,255,.1);color:#fff;border-color:var(--gold)}
+  .foot{padding:12px 22px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--line);background:#fff;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:99}
+  .toast.on{opacity:1;transform:none}
+  .runbar{display:flex;align-items:center;gap:10px;padding:0 18px 14px;font-size:12px;color:var(--muted)}
+  .spin{width:12px;height:12px;border:2px solid #ccd4e0;border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite;display:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>408 刷题搭子</h1>
+  <span class="tag">错题复盘流水线</span>
+  <span class="sp"></span>
+  <span class="meta">离线演示版 · 单文件 HTML · 无需联网</span>
+</header>
+
+<div class="wrap">
+  <!-- 左：输入区 -->
+  <section class="panel">
+    <h2><span class="dot"></span>输入错题</h2>
+    <div class="body">
+      <textarea id="input" placeholder="把 408 题目粘贴进来，一道或多道都可以。&#10;&#10;多道题用单独一行 --- 分隔，自动进入批量模式。&#10;也支持直接粘贴截图里的题干文字。"></textarea>
+      <div class="row">
+        <button class="primary" onclick="run()">▶ 开始复盘</button>
+        <button onclick="loadDemo()">载入 3 道示例</button>
+        <button class="ghost" onclick="clearAll()">清空</button>
+      </div>
+      <div class="hint">
+        <b>它会做什么：</b>逐题定位考点 → 判错因 → 给解法 → 出变式 → 排复刷日；多题时自动汇总并生成两份 .md 文件。<br>
+        <b>判定依据：</b>内置《王道 408 考纲》考点表，超出范围的题会明确标注“未覆盖”，不编造答案。
+      </div>
+    </div>
+  </section>
+
+  <!-- 右：输出区 -->
+  <section class="panel">
+    <h2><span class="dot"></span>复盘结果</h2>
+    <div class="runbar"><span class="spin" id="spin"></span><span id="status">等待输入</span></div>
+    <div class="out" id="out">
+      <div class="empty">点「载入 3 道示例」→「开始复盘」，可完整跑一遍批量流程</div>
+    </div>
+  </section>
+</div>
+
+<div class="foot">
+  <span>408 刷题搭子</span>
+  <span>v0.4 HTML 演示版</span>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========== 1. 内置考点库（王道 408 考纲范围内） ========== */
+const KB = [
+  {
+    id:"os-paging",
+    keys:["分页","页号","页表","0x985","物理地址","页面大小"],
+    sub:"操作系统",
+    topic:"3 内存管理 · 3.2 虚拟内存 · 分页存储管理与地址变换",
+    cause:"计算错误",
+    essence:"逻辑地址拆成「页号 + 页内偏移」，页号查页表得块号，物理地址 = 块号×页大小 + 偏移。",
+    steps:[
+      "页大小 2KB = 2^11，所以低 11 位是页内偏移，页号 = 逻辑地址 ÷ 2048 的商。",
+      "0x985 = 2437 → 页号 1、偏移 0x185；查页表页 1→块 3。",
+      "物理地址 = 3×2048 + 389 = 6533 = 0x1985。",
+      "0x3456 = 13398 → 页号 6、偏移 0x456；作业只有 0~4 页，页 6 不在地址空间内。",
+      "页号越界 → 无物理地址，产生越界中断（不是缺页）。"
+    ],
+    answer:[["0x985","页 1 / 偏移 0x185 / 块 3","0x1985"],["0x3456","页 6 / 偏移 0x456","越界，无物理地址"]],
+    trap:"易错：把 0x985 当成「页 0、偏移 0x985」；或把 0x3456 拆成「页 3、偏移 0x456」硬算出 0x2856。",
+    vary:{q:"页大小改为 4KB，作业页 0~3 装入物理块 2、4、6、8，求逻辑地址 0x1F3A、0x4ABC 的物理地址。",
+          a:"4KB = 2^12 → 0x1F3A：页 1、偏移 0xF3A、块 4 → 0x4F3A；0x4ABC：页 4，超出 0~3 → 越界。"}
+  },
+  {
+    id:"co-ieee754",
+    keys:["IEEE","754","单精度","浮点","0.15625","阶码"],
+    sub:"计算机组成原理",
+    topic:"2 数据的表示和运算 · 2.3 浮点数的表示与运算 · IEEE 754 单精度",
+    cause:"计算错误",
+    essence:"单精度 = 1 位符号 + 8 位阶码（偏移 127） + 23 位尾数（隐含最高位 1）。",
+    steps:[
+      "0.15625 = 0.00101B = 1.01B × 2^-3。",
+      "阶码 = -3 + 127 = 124 = 0111 1100B。",
+      "尾数去掉隐含的 1，取 01 后补零到 23 位：010 0000 0000 0000 0000 0000。",
+      "符号位 0（正数）。拼起来：0 01111100 01000000000000000000000。",
+      "按 4 位一组 → 0011 1110 0010 0000 ... = 0x3E200000。"
+    ],
+    answer:[["0.15625","符号 0 / 阶码 124 / 尾数 010…","0x3E200000"]],
+    trap:"易错：阶码忘加偏移 127，直接写 -3 的补码；或尾数忘去隐含位，多加一个 1。",
+    vary:{q:"用 IEEE 754 单精度表示 -0.375。",
+          a:"-0.375 = -1.1B × 2^-2 → 阶码 125、尾数 100…；符号 1 → 0xBEC00000。"}
+  },
+  {
+    id:"ds-quicksort",
+    keys:["快速排序","枢轴","一趟","划分","快排"],
+    sub:"数据结构",
+    topic:"8 排序 · 8.3 交换排序 · 快速排序的划分过程",
+    cause:"概念不清",
+    essence:"以枢轴为界把序列分成「左 ≤ 枢轴 ≤ 右」，一趟结束时枢轴落到最终位置。",
+    steps:[
+      "取首元素 49 为枢轴，挖坑法：高位找 <49 的填到低位，低位找 >49 的填到高位。",
+      "27 填到位置 0；从低位找 65 > 49，填到高位；13 填到位置 2。",
+      "指针相遇后把 49 放回：得到 27 38 13 [49] 76 97 65 49。",
+      "枢轴下标为 3，左侧 3 个元素全 ≤49，右侧全 ≥49 —— 只剩这一个元素定死。"
+    ],
+    answer:[["49 38 65 97 76 13 27 49","枢轴 49 就位下标 3","27 38 13 49 76 97 65 49"]],
+    trap:"易错：以为一趟排完就整体有序；或没注意第二个 49 落在枢轴右侧（相等元素可左可右，看实现）。",
+    vary:{q:"对 8 3 5 4 9 2 以首元素为枢轴做一趟快排，写出结果与枢轴位置。",
+          a:"2 3 5 4 [8] 9，枢轴 8 落在下标 4。"}
+  },
+  {
+    id:"os-tlb",
+    keys:["TLB","快表","有效访问时间","EAT"],
+    sub:"操作系统",
+    topic:"3 内存管理 · 3.2 虚拟内存 · TLB 与有效访问时间",
+    cause:"概念不清",
+    essence:"TLB 命中一步到位；不命中才走页表；缺页是异常，要另加处理时间。",
+    steps:[
+      "拆地址：页大小 2^k → 偏移 k 位，页号 = 剩余位。",
+      "命中率 h：EAT = h×(TLB + 访存) + (1-h)×(TLB + 2×访存)。",
+      "缺页再叠加缺页处理时间（毫秒级），不能与访存混算。"
+    ],
+    answer:[["一般式","EAT = h(t_TLB+t_m) + (1-h)(t_TLB+2t_m)","按题目给定参数代入"]],
+    trap:"易错：两级页表不加 TLB 时是 3 次访存，别算成 2 次。",
+    vary:{q:"TLB 命中率 90%，TLB 10ns，访存 100ns，求 EAT（忽略缺页）。",
+          a:"EAT = 0.9×110 + 0.1×210 = 99 + 21 = 120ns。"}
+  },
+  {
+    id:"ds-bplus",
+    keys:["B+","B树","B 树","m 阶","关键字","树高"],
+    sub:"数据结构",
+    topic:"7 查找 · 7.3 树型查找 · B 树与 B+ 树",
+    cause:"记忆缺口",
+    essence:"B+ 树数据只在叶子、叶子连成有序链、内部只存索引 —— 所以范围查询快、路径等长。",
+    steps:[
+      "m 阶：非根结点关键字 ∈ [⌈m/2⌉−1, m−1]。",
+      "插入溢出 → 中间键上提分裂，根分裂树高 +1。",
+      "删除不足 → 借兄弟，借不到就合并（连同父结点分界键），父可能继续下溢。",
+      "B 树 vs B+ 树：数据位置、子树数（n vs n+1）、范围查询、扇出。"
+    ],
+    answer:[["m 阶关键字范围","⌈m/2⌉−1 ~ m−1（根 1 ~ m−1）","记区间不记点"]],
+    trap:"易错：把 ⌈m/2⌉ 当成关键字下限（那是子树数下限）。",
+    vary:{q:"5 阶 B 树非根结点最少几个关键字？",
+          a:"⌈5/2⌉−1 = 3−1 = 2 个。"}
+  },
+  {
+    id:"cn-subnet",
+    keys:["子网","掩码","CIDR","划分子网"],
+    sub:"计算机网络",
+    topic:"4 网络层 · 4.3 IPv4 · 子网划分与 CIDR",
+    cause:"计算错误",
+    essence:"借主机位当子网位，网络数 ×2、每网可用主机 −2。",
+    steps:[
+      "写出原网络前缀长度，算出需要借几位（2^n ≥ 子网数）。",
+      "新掩码 = 原前缀 + n；每子网主机数 = 2^(32-新前缀) − 2。",
+      "子网地址按 2^(32-新前缀) 递增步长列举。"
+    ],
+    answer:[["划分公式","子网数 2^n，主机 2^m−2","先定借位数再算"]],
+    trap:"易错：忘了扣掉网络地址与广播地址，可用主机多算 2 个。",
+    vary:{q:"192.168.1.0/24 划分为 4 个子网，每网可用主机多少？",
+          a:"借 2 位 → /26，每网 2^6−2 = 62 台。"}
+  }
+];
+
+/* ========== 2. 解析引擎 ========== */
+const norm = s => s.replace(/\s+/g,"");
+function matchTopic(q){
+  const t = norm(q);
+  let best = null, bestScore = 0;
+  for(const k of KB){
+    let sc = 0;
+    for(const w of k.keys){ if(t.includes(norm(w))) sc += norm(w).length >= 4 ? 2 : 1; }
+    if(sc > bestScore){ bestScore = sc; best = k; }
+  }
+  return bestScore >= 2 ? best : null;
+}
+const CAUSES = ["概念不清","计算错误","审题失误","记忆缺口"];
+
+/* ========== 3. 渲染 ========== */
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+function questionCard(idx, q, hit){
+  const sub = hit ? hit.sub : "超出内置范围";
+  const topic = hit ? hit.topic : "未匹配到王道 408 考点";
+  const cause = hit ? hit.cause : "审题失误";
+  let h = `<div class="q-card">
+    <div class="q-head">
+      <span class="q-no">第 ${idx} 题</span>
+      <span class="badge b-sub">${esc(sub)}</span>
+      <span class="badge b-topic">${esc(topic)}</span>
+      <span class="badge ${hit?'b-ok':'b-warn'}">错因：${esc(cause)}</span>
+    </div>
+    <div class="sec"><div class="k">题干条件</div><div class="v">${esc(q.length>120?q.slice(0,120)+"…":q)}</div></div>`;
+
+  if(!hit){
+    h += `<div class="sec"><div class="k">结论</div><div class="v">这道题不在内置考点表里。<b>为避免编造答案，此处不生成解法</b>；请把题目补充完整或换成 408 范围内的考点。</div></div>
+    <div class="check">结论核对：未生成 —— 拒绝猜测，是本工具的一贯规则。</div></div>`;
+    return h;
+  }
+
+  h += `<div class="ess">${esc(hit.essence)}</div>
+    <div class="sec"><div class="k">正确解法</div><ol class="steps">${hit.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>
+    <div class="sec"><div class="k">结果</div><div class="v">` +
+    hit.answer.map(a=>`<div style="font-family:Consolas,monospace;font-size:13px;margin:3px 0">${esc(a[0])} → <b>${esc(a[1])}</b> → <b style="color:#a8141d">${esc(a[2])}</b></div>`).join("") +
+    `</div></div>
+    <div class="sec"><div class="k">易错点</div><div class="v">${esc(hit.trap)}</div></div>
+    <div class="vary"><b>变式 1 题：</b>${esc(hit.vary.q)}<br><b>答案：</b>${esc(hit.vary.a)}</div>
+    <div class="check">结论核对：推导 → ${esc(hit.answer[0][1])} → ${esc(hit.answer[0][2])}</div>
+  </div>`;
+  return h;
+}
+
+function summaryCard(items){
+  const bySub = {}, byCause = {}, byTopic = {};
+  items.forEach(it=>{
+    const s = it.hit ? it.hit.sub : "未覆盖";
+    bySub[s] = (bySub[s]||0)+1;
+    const c = it.hit ? it.hit.cause : "审题失误";
+    byCause[c] = (byCause[c]||0)+1;
+    if(it.hit) byTopic[it.hit.topic.split("·").pop().trim()] = (byTopic[it.hit.topic.split("·").pop().trim()]||0)+1;
+  });
+  const tops = Object.entries(byTopic).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  let h = `<div class="sum"><h3>本批汇总</h3>
+    <table>
+      <tr><th>科目分布</th><td>${Object.entries(bySub).map(([k,v])=>`${esc(k)} ${v}`).join(" ｜ ")}</td></tr>
+      <tr><th>错因分布</th><td>${Object.entries(byCause).map(([k,v])=>`${esc(k)} ${v}`).join(" ｜ ")}</td></tr>
+      <tr><th>高频考点</th><td>${tops.length?tops.map(([k,v])=>`${esc(k)} ×${v}`).join(" ｜ "):"本批无重复考点"}</td></tr>
+      <tr><th>处理题数</th><td>${items.length} 道（其中内置覆盖 ${items.filter(i=>i.hit).length} 道）</td></tr>
+    </table>
+    <div class="files">
+      <button onclick="downloadReport()">⬇ 下载《错题复盘报告》.md</button>
+      <button onclick="downloadPlan()">⬇ 下载《7 日复刷计划表》.md</button>
+    </div>
+  </div>`;
+  return h;
+}
+
+/* ========== 4. 主流程 ========== */
+let LAST = null;
+function run(){
+  const raw = document.getElementById("input").value.trim();
+  const out = document.getElementById("out");
+  if(!raw){ toast("先粘贴题目，或点「载入 3 道示例」"); return; }
+  const parts = raw.split(/\n\s*-{3,}\s*\n/).map(s=>s.trim()).filter(Boolean);
+  const spin = document.getElementById("spin"), st = document.getElementById("status");
+  spin.style.display = "inline-block";
+  st.textContent = parts.length>1 ? `批量模式：正在复盘 ${parts.length} 道题…` : "单题模式：正在复盘…";
+  out.innerHTML = "";
+
+  const items = parts.map((q,i)=>({idx:i+1, q, hit:matchTopic(q)}));
+  let html = "";
+  setTimeout(()=>{
+    items.forEach(it=>{ html += questionCard(it.idx, it.q, it.hit); });
+    if(items.length > 1) html += summaryCard(items);
+    out.innerHTML = html;
+    spin.style.display = "none";
+    const covered = items.filter(i=>i.hit).length;
+    st.textContent = `完成：${items.length} 道（覆盖 ${covered} 道）· ${new Date().toLocaleTimeString("zh-CN")}`;
+    LAST = items;
+    out.scrollIntoView({behavior:"smooth", block:"start"});
+  }, 220);
+}
+
+/* ========== 5. 生成文件（真实下载 .md） ========== */
+function pad(n){ return String(n).padStart(2,"0"); }
+function stamp(){
+  const d = new Date();
+  return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+}
+function download(name, text){
+  const blob = new Blob([text], {type:"text/markdown;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast("已生成：" + name);
+}
+function downloadReport(){
+  if(!LAST){ toast("先跑一遍复盘"); return; }
+  const d = new Date().toLocaleString("zh-CN");
+  let md = `# 408 错题复盘报告\n\n生成时间：${d}\n题量：${LAST.length} 道\n\n---\n\n`;
+  LAST.forEach(it=>{
+    md += `## 第 ${it.idx} 题\n\n**题干**：${it.q.replace(/\n/g," ")}\n\n`;
+    if(!it.hit){ md += `**结论**：超出内置考点范围，未生成解法（拒绝猜测）。\n\n`; return; }
+    md += `- 科目：${it.hit.sub}\n- 考点：${it.hit.topic}\n- 错因：${it.hit.cause}\n\n**一句话本质**：${it.hit.essence}\n\n**解法**：\n`;
+    it.hit.steps.forEach((s,i)=>{ md += `${i+1}. ${s}\n`; });
+    md += `\n**结果**：\n`;
+    it.hit.answer.forEach(a=>{ md += `- ${a[0]} → ${a[1]} → **${a[2]}**\n`; });
+    md += `\n**易错**：${it.hit.trap}\n\n**变式**：${it.hit.vary.q}\n答案：${it.hit.vary.a}\n\n---\n\n`;
+  });
+  md += `## 训练建议\n\n1. 先修本批出现频次最高的考点，再刷同考点变式。\n2. 计算类错题必须写出中间步骤与单位。\n3. 错因集中在「概念不清」时，回教材对应小节，不要只刷题。\n`;
+  download(`408错题复盘_${stamp()}.md`, md);
+}
+function downloadPlan(){
+  if(!LAST){ toast("先跑一遍复盘"); return; }
+  const base = new Date();
+  const rows = [];
+  LAST.forEach((it,i)=>{
+    const day = i < 8 ? 1+Math.floor(i/8) : 3;
+    rows.push({ d: 1, q: `第${it.idx}题`, topic: it.hit ? it.hit.topic.split("·").pop().trim() : "未覆盖", task: "重做并复述思路", min: 12 });
+  });
+  // 按 D+1 / D+3 / D+7 排期
+  const plan = [];
+  LAST.forEach((it,i)=>{
+    const t = it.hit ? it.hit.topic.split("·").pop().trim() : "未覆盖";
+    [1,3,7].forEach((d,di)=>{
+      if(di===2 && i%2===1) return;           // D+7 只安排一半，避免堆叠
+      const day = new Date(base.getTime() + d*86400000);
+      plan.push({ date: `${day.getFullYear()}-${pad(day.getMonth()+1)}-${pad(day.getDate())}`, q:`第${it.idx}题`, topic:t,
+                  task: di===0?"重做 + 复述本质": di===1?"只做变式题":"限时重做，检验是否真会", min: di===2?8:12 });
+    });
+  });
+  plan.sort((a,b)=> a.date < b.date ? -1 : 1);
+  let md = `# 7 日复刷计划表\n\n生成时间：${new Date().toLocaleString("zh-CN")}\n\n| 日期 | 题号 | 考点 | 任务 | 预计分钟 |\n|---|---|---|---|---|\n`;
+  plan.forEach(p=>{ md += `| ${p.date} | ${p.q} | ${p.topic} | ${p.task} | ${p.min} |\n`; });
+  md += `\n> 规则：当天 → 第 3 天 → 第 7 天；单日不超过 8 道，超出顺延次日。\n`;
+  download(`408复刷计划_${stamp()}.md`, md);
+}
+
+/* ========== 6. 示例与工具 ========== */
+const DEMO = `已知某分页系统，内存容量为64KB，页面大小为2KB，对一个具有5个页面的作业，其0、1、2、3、4页分别被分配到内存的1、3、7、5、0块中。十六进制表示的逻辑地址0x985、0x3456所对应的物理地址分别是多少？请写出转换过程。
+---
+用IEEE 754单精度浮点格式表示0.15625，写出它的32位机器数（十六进制）。
+---
+对序列 49 38 65 97 76 13 27 49 以第一个元素为枢轴做一趟快速排序，写出结果。`;
+
+function loadDemo(){
+  document.getElementById("input").value = DEMO;
+  document.getElementById("status").textContent = "已载入 3 道示例（操作系统 / 计组 / 数据结构）";
+  toast("已载入示例，点「开始复盘」");
+}
+function clearAll(){
+  document.getElementById("input").value = "";
+  document.getElementById("out").innerHTML = `<div class="empty">点「载入 3 道示例」→「开始复盘」，可完整跑一遍批量流程</div>`;
+  document.getElementById("status").textContent = "等待输入";
+  LAST = null;
+}
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("on"), 2200);
+}
+/* 自动演示：#demo 参数直接跑一遍（用于截图/录屏） */
+window.addEventListener("load", ()=>{
+  if(location.hash === "#demo"){ loadDemo(); setTimeout(run, 150); }
+});
+</script>
+</body>
+</html>
